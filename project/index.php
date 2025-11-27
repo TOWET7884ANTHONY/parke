@@ -1,0 +1,783 @@
+<?php
+include 'config.php';
+
+if (isset($_SESSION['user_id']) && isset($_SESSION['user_type'])) {
+    if ($_SESSION['user_type'] === 'operator') {
+        header("Location: operator_dashboard.php");
+        exit();
+    } elseif ($_SESSION['user_type'] === 'driver') {
+        header("Location: driver_dashboard.php");
+        exit();
+    }
+}
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parke - Smart Parking Platform</title>
+  <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #10b981;
+            --accent: #f59e0b;
+            --dark: #1e293b;
+            --light: #f8fafc;
+            --gray: #64748b;
+            --glass: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: var(--dark);
+            line-height: 1.6;
+        }
+
+        .navbar {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 1rem 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: var(--dark);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logo span {
+            color: var(--primary);
+        }
+
+        .logo i {
+            font-size: 2rem;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: var(--dark);
+            font-weight: 600;
+            transition: var(--transition);
+            position: relative;
+            padding: 0.5rem 0;
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--primary);
+            transition: var(--transition);
+        }
+
+        .nav-links a:hover {
+            color: var(--primary);
+        }
+
+        .nav-links a:hover::after {
+            width: 100%;
+        }
+
+        .hero {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4rem 2rem;
+            color: white;
+            text-align: center;
+        }
+
+        .hero-content {
+            max-width: 900px;
+        }
+
+        .hero h1 {
+            font-size: 3.5rem;
+            margin-bottom: 1.5rem;
+            text-shadow: 2px 2px 10px rgba(0,0,0,0.2);
+            font-weight: 800;
+            line-height: 1.2;
+        }
+
+        .hero p {
+            font-size: 1.3rem;
+            margin-bottom: 2.5rem;
+            opacity: 0.9;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .auth-container {
+            display: flex;
+            gap: 2.5rem;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 3rem;
+        }
+
+        .auth-card {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            padding: 2.5rem 2rem;
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            width: 380px;
+            text-align: center;
+            transition: var(--transition);
+            color: white;
+        }
+
+        .auth-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .auth-card.driver {
+            border-top: 5px solid var(--secondary);
+        }
+
+        .auth-card.operator {
+            border-top: 5px solid var(--accent);
+        }
+
+        .auth-icon {
+            font-size: 3.5rem;
+            margin-bottom: 1.5rem;
+            display: inline-block;
+            padding: 1rem;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .driver .auth-icon {
+            color: var(--secondary);
+        }
+
+        .operator .auth-icon {
+            color: var(--accent);
+        }
+
+        .auth-card h2 {
+            margin-bottom: 1.5rem;
+            color: white;
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+
+        .auth-card p {
+            color: rgba(255, 255, 255, 0.85);
+            margin-bottom: 2rem;
+            line-height: 1.6;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 14px 32px;
+            background: var(--primary);
+            color: white;
+            text-decoration: none;
+            border-radius: 50px;
+            font-weight: 700;
+            transition: var(--transition);
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-driver {
+            background: var(--secondary);
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-driver:hover {
+            background: #0da271;
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-operator {
+            background: var(--accent);
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
+        }
+
+        .btn-operator:hover {
+            background: #d97706;
+            box-shadow: 0 8px 20px rgba(245, 158, 11, 0.4);
+        }
+
+        .features {
+            background: white;
+            padding: 6rem 5%;
+            text-align: center;
+        }
+
+        .features h2 {
+            font-size: 2.8rem;
+            margin-bottom: 1rem;
+            color: var(--dark);
+            font-weight: 800;
+        }
+
+        .features > p {
+            font-size: 1.2rem;
+            color: var(--gray);
+            max-width: 600px;
+            margin: 0 auto 4rem;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2.5rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .feature-card {
+            padding: 2.5rem 2rem;
+            border-radius: 16px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+            transition: var(--transition);
+            background: white;
+            border: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .feature-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.12);
+        }
+
+        .feature-icon {
+            font-size: 2.8rem;
+            margin-bottom: 1.5rem;
+            color: var(--primary);
+            display: inline-block;
+            padding: 1rem;
+            border-radius: 12px;
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        .feature-card h3 {
+            margin-bottom: 1rem;
+            color: var(--dark);
+            font-size: 1.4rem;
+            font-weight: 700;
+        }
+
+        .feature-card p {
+            color: var(--gray);
+            line-height: 1.7;
+        }
+
+        .footer {
+            background: var(--dark);
+            color: white;
+            text-align: center;
+            padding: 3rem 2rem;
+            margin-top: auto;
+        }
+
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            text-align: left;
+        }
+
+        .footer-section h3 {
+            margin-bottom: 1.5rem;
+            font-size: 1.3rem;
+            position: relative;
+            display: inline-block;
+        }
+
+        .footer-section h3::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 0;
+            width: 40px;
+            height: 3px;
+            background: var(--primary);
+        }
+
+        .footer-bottom {
+            margin-top: 3rem;
+            padding-top: 2rem;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.6);
+            backdrop-filter: blur(5px);
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 2.5rem;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 450px;
+            position: relative;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: slideUp 0.4s ease;
+        }
+
+        @keyframes slideUp {
+            from { 
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to { 
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .close {
+            position: absolute;
+            right: 1.5rem;
+            top: 1.5rem;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--gray);
+            transition: var(--transition);
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+
+        .close:hover {
+            color: var(--dark);
+            background: rgba(0,0,0,0.05);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--dark);
+            font-weight: 600;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: var(--transition);
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+
+        .switch-auth {
+            margin-top: 1.5rem;
+            color: var(--gray);
+            text-align: center;
+        }
+
+        .switch-auth a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+            transition: var(--transition);
+        }
+
+        .switch-auth a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 2.8rem;
+            }
+            
+            .hero p {
+                font-size: 1.1rem;
+            }
+            
+            .auth-container {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .auth-card {
+                width: 100%;
+                max-width: 400px;
+            }
+            
+            .nav-links {
+                display: none;
+            }
+            
+            .features h2 {
+                font-size: 2.2rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .hero h1 {
+                font-size: 2.2rem;
+            }
+            
+            .auth-card {
+                padding: 2rem 1.5rem;
+            }
+            
+            .modal-content {
+                padding: 2rem 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <a href="index.php" class="logo">Park<span>e</span></a>
+        <div class="nav-links">
+            <a href="#features">Features</a>
+        </div>
+    </nav>
+
+    <section class="hero">
+        <div class="hero-content">
+            <h1>Smart Parking Made Simple</h1>
+            <p>Find, reserve, and pay for parking seamlessly. Join thousands of drivers and parking operators using Parke.</p>
+            
+            <div class="auth-container">
+                <div class="auth-card driver">
+                    <div class="auth-icon">🚗</div>
+                    <h2>I'm a Driver</h2>
+                    <p>Find available parking spots, reserve in advance, and pay seamlessly through our platform.</p>
+                    <button class="btn btn-driver" onclick="openDriverLogin()">Driver Login</button>
+                    <p style="margin-top: 1rem; font-size: 0.9rem;">
+                        New driver? <a href="#" onclick="openDriverSignup()" style="color: #4CAF50;">Sign up here</a>
+                    </p>
+                </div>
+
+                <div class="auth-card operator">
+                    <div class="auth-icon">🏢</div>
+                    <h2>I'm an Operator</h2>
+                    <p>Manage your parking facilities, update availability in real-time, and maximize your revenue.</p>
+                    <button class="btn btn-operator" onclick="openOperatorLogin()">Operator Login</button>
+                    <p style="margin-top: 1rem; font-size: 0.9rem;">
+                        New operator? <a href="#" onclick="openOperatorSignup()" style="color: #2196F3;">Sign up here</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="features" id="features">
+        <h2>Why Choose Parke?</h2>
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">⏱️</div>
+                <h3>Real-Time Updates</h3>
+                <p>Get live parking availability updates and reserve your spot before you arrive.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">💳</div>
+                <h3>Seamless Payments</h3>
+                <p>Cashless transactions with integrated payment systems for hassle-free parking.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">📊</div>
+                <h3>Smart Analytics</h3>
+                <p>Operators get detailed insights and analytics to optimize parking space usage.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🌟</div>
+                <h3>User Reviews</h3>
+                <p>Read genuine reviews and ratings from other drivers before choosing a parking spot.</p>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <p>&copy; 2024 Parke. All rights reserved. | Smart Parking Platform</p>
+    </footer>
+
+    <div id="loginModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('loginModal')">&times;</span>
+            <h2 id="loginTitle">Login</h2>
+            
+            <?php if (isset($_GET['error'])): ?>
+                <div style="background: #ffebee; color: #c62828; padding: 10px; border-radius: 5px; margin-bottom: 1rem;">
+                    <?php echo htmlspecialchars($_GET['error']); ?>
+                </div>
+            <?php endif; ?>
+            
+            <form action="login.php" method="POST" id="loginForm">
+                <input type="hidden" name="user_type" id="loginUserType" value="driver">
+                <div class="form-group">
+                    <label for="loginUsername">Username or Email</label>
+                    <input type="text" id="loginUsername" name="username" required>
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">Password</label>
+                    <input type="password" id="loginPassword" name="password" required>
+                </div>
+                <button type="submit" class="btn" style="width: 100%;" id="loginButton">Login</button>
+            </form>
+            <div class="switch-auth">
+                Don't have an account? <a href="#" onclick="switchToSignup()">Sign up here</a>
+            </div>
+        </div>
+    </div>
+
+    <div id="signupModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal('signupModal')">&times;</span>
+        <h2 id="signupTitle">Sign Up</h2>
+
+        <?php if (isset($_GET['error'])): ?>
+            <div style="background: #ffebee; color: #c62828; padding: 10px; border-radius: 5px; margin-bottom: 1rem;">
+                <?php echo htmlspecialchars($_GET['error']); ?>
+            </div>
+        <?php endif; ?>
+
+        <div class="form-group">
+            <label for="signupUserTypeSelect">Register as:</label>
+            <select id="signupUserTypeSelect" onchange="toggleFields(this.value)">
+                <option value="driver" selected>Driver</option>
+                <option value="operator">Operator</option>
+            </select>
+        </div>
+
+        <form action="register.php" method="POST" id="signupForm">
+            <input type="hidden" name="user_type" id="signupUserType" value="driver">
+
+            <div class="form-group">
+                <label for="signupUsername">Username</label>
+                <input type="text" id="signupUsername" name="username" required>
+            </div>
+            <div class="form-group">
+                <label for="signupEmail">Email</label>
+                <input type="email" id="signupEmail" name="email" required>
+            </div>
+            <div class="form-group">
+                <label for="signupPassword">Password</label>
+                <input type="password" id="signupPassword" name="password" required>
+            </div>
+
+            <div id="driverFields">
+                <div class="form-group">
+                    <label for="signupPhone">Phone Number</label>
+                    <input type="tel" id="signupPhone" name="phone">
+                </div>
+                <div class="form-group">
+                    <label for="signupCarPlate">Car License Plate</label>
+                    <input type="text" id="signupCarPlate" name="car_plate">
+                </div>
+            </div>
+
+            <div id="operatorFields" style="display: none;">
+                <div class="form-group">
+                    <label for="signupCompany">Company Name</label>
+                    <input type="text" id="signupCompany" name="company_name">
+                </div>
+                <div class="form-group">
+                    <label for="operatorPhone">Business Phone</label>
+                    <input type="tel" id="operatorPhone" name="business_phone">
+                </div>
+            </div>
+
+            <button type="submit" class="btn" style="width: 100%;" id="signupButton" name="register">Create Account</button>
+        </form>
+
+        <div class="switch-auth">
+            Already have an account? <a href="#" onclick="switchToLogin()">Login here</a>
+        </div>
+    </div>
+</div>
+    </div>
+
+        <script>
+        let currentUserType = 'driver';
+
+        function openDriverLogin() {
+            currentUserType = 'driver';
+            document.getElementById('loginTitle').textContent = 'Driver Login';
+            document.getElementById('loginUserType').value = 'driver';
+            document.getElementById('loginButton').className = 'btn btn-driver';
+            document.getElementById('loginButton').style.width = '100%';
+            document.getElementById('loginModal').style.display = 'block';
+        }
+
+        function openOperatorLogin() {
+            currentUserType = 'operator';
+            document.getElementById('loginTitle').textContent = 'Operator Login';
+            document.getElementById('loginUserType').value = 'operator';
+            document.getElementById('loginButton').className = 'btn btn-operator';
+            document.getElementById('loginButton').style.width = '100%';
+            document.getElementById('loginModal').style.display = 'block';
+        }
+
+        function openDriverSignup() {
+            currentUserType = 'driver';
+            updateSignupForm();
+            document.getElementById('signupModal').style.display = 'block';
+        }
+
+        function openOperatorSignup() {
+            currentUserType = 'operator';
+            updateSignupForm();
+            document.getElementById('signupModal').style.display = 'block';
+        }
+
+        function updateSignupForm() {
+            if (currentUserType === 'driver') {
+                document.getElementById('signupTitle').textContent = 'Driver Sign Up';
+                document.getElementById('signupUserType').value = 'driver';
+                document.getElementById('signupButton').className = 'btn btn-driver';
+                document.getElementById('driverFields').style.display = 'block';
+                document.getElementById('operatorFields').style.display = 'none';
+            } else {
+                document.getElementById('signupTitle').textContent = 'Operator Sign Up';
+                document.getElementById('signupUserType').value = 'operator';
+                document.getElementById('signupButton').className = 'btn btn-operator';
+                document.getElementById('driverFields').style.display = 'none';
+                document.getElementById('operatorFields').style.display = 'block';
+            }
+            document.getElementById('signupButton').style.width = '100%';
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        function switchToSignup() {
+            closeModal('loginModal');
+            updateSignupForm();
+            document.getElementById('signupModal').style.display = 'block';
+        }
+
+        function switchToLogin() {
+            closeModal('signupModal');
+            document.getElementById('loginModal').style.display = 'block';
+        }
+
+        window.onclick = function(event) {
+            const modals = document.getElementsByClassName('modal');
+            for (let modal of modals) {
+                if (event.target == modal) {
+                    modal.style.display = 'none';
+                }
+            }
+        }
+
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                const modals = document.getElementsByClassName('modal');
+                for (let modal of modals) {
+                    modal.style.display = 'none';
+                }
+            }
+        });
+    </script>
+
+<script>
+function toggleFields(userType) {
+    const driverFields = document.getElementById('driverFields');
+    const operatorFields = document.getElementById('operatorFields');
+    const userTypeInput = document.getElementById('signupUserType');
+    const companyInput = document.getElementById('signupCompany');
+
+    if(userType === 'driver') {
+        driverFields.style.display = 'block';
+        operatorFields.style.display = 'none';
+        userTypeInput.value = 'driver';
+
+        companyInput.required = false;
+    } else {
+        driverFields.style.display = 'none';
+        operatorFields.style.display = 'block';
+        userTypeInput.value = 'operator';
+
+        companyInput.required = true;
+    }
+}
+document.addEventListener('DOMContentLoaded', () => {
+    toggleFields('driver');
+});
+</script>
+
+</body>
+</html>
